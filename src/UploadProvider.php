@@ -146,7 +146,14 @@ class UploadProvider extends ServiceProvider
         }
 
         $extendsion = strtolower($uploadFile->getClientOriginalExtension());
-        if (!empty($config['ext']) && !in_array('.' . $extendsion, $config['ext'])) {
+        if ($extendsion === '') {
+            return $this->message(1, '上传失败：无法识别文件类型，请检查文件扩展名');
+        }
+        if (empty($config['ext']) || !is_array($config['ext'])) {
+
+            return $this->message(1, '获取上传文件配置失败：未配置允许的扩展名 ext：' . $param);
+        }
+        if (!in_array('.' . $extendsion, $config['ext'])) {
             return $this->message(1, '不支持的上传类型' . $extendsion);
         }
         $tmpSize = $request->input('dztotalfilesize', $request->input('size'));
@@ -161,11 +168,11 @@ class UploadProvider extends ServiceProvider
         // 检测存放目录
         $pathType = $request->input('is_tmp', false) ? 'tmp' : 'path';
         $path = ($config[$pathType] ?? config('upload.global.' . $pathType));
-        
+
         if (isset($options['school_id'])) {
             $path = str_replace('{schoolId}', $options['school_id'], $path);
         }
-        
+
         $d = explode('-', date("Y-y-m-d-H-i-s"));
         $d[] = time();
         $path = str_replace(["{yyyy}", "{yy}", "{mm}", "{dd}", "{hh}", "{ii}", "{ss}", "{time}"], $d, $path);
